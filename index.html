@@ -2,21 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Mr. V Mobile Car Service</title>
+<title> MotoVi </title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
-body{font-family:Arial;background:#0f172a;color:#fff;margin:0}
-header{background:#020617;padding:20px;text-align:center}
-section{padding:20px}
-.btn{background:#38bdf8;color:#000;padding:8px 15px;border-radius:6px;border:none;margin-top:5px}
-.card{background:#020617;padding:20px;border-radius:12px;margin-bottom:20px}
-input,select{width:100%;padding:8px;margin-top:6px;border-radius:6px;border:none}
-h1,h2{color:#38bdf8;margin-bottom:10px}
-table{width:100%;border-collapse:collapse;margin-top:15px}
-th,td{border:1px solid #38bdf8;padding:6px;text-align:center}
-th{background:#020617}
-tfoot td{font-weight:bold}
-#search{margin-bottom:10px;padding:8px;border-radius:6px;border:none;width:100%}
+body {font-family:Arial,sans-serif;background:#0f172a;color:#fff;margin:0;padding:0;}
+header {background:#020617;padding:20px;text-align:center;}
+section {padding:20px;}
+.btn {background:#38bdf8;color:#000;padding:8px 15px;border-radius:6px;border:none;margin-top:5px;cursor:pointer;}
+.card {background:#020617;padding:20px;border-radius:12px;margin-bottom:20px;}
+input,select {width:100%;padding:8px;margin-top:6px;border-radius:6px;border:none;background:#1e293b;color:#fff;}
+h1,h2 {color:#38bdf8;margin-bottom:10px;}
+table {width:100%;border-collapse:collapse;margin-top:15px;}
+th,td {border:1px solid #38bdf8;padding:6px;text-align:center;}
+th {background:#020617;}
+tfoot td {font-weight:bold;}
+#search {margin-bottom:10px;padding:8px;border-radius:6px;border:none;width:100%;}
 </style>
 </head>
 <body>
@@ -33,7 +33,9 @@ tfoot td{font-weight:bold}
 <input id="phone" placeholder="Phone Number" required>
 <input id="email" placeholder="Email" required>
 <input id="car" placeholder="Car Model (e.g. Corolla)" required>
-<input id="year" type="number" placeholder="Car Year" required>
+
+<select id="year" required></select>
+
 <input id="km" type="number" placeholder="Current KM" required>
 
 <select id="workType" required>
@@ -46,8 +48,6 @@ tfoot td{font-weight:bold}
 <select id="oilType" style="display:none;">
   <option value="">Select Oil Type</option>
 </select>
-
-<input id="date" type="date" required>
 
 <select id="paymentType" required>
   <option value="Cash">Cash</option>
@@ -91,8 +91,16 @@ tfoot td{font-weight:bold}
 
 <script>
 // --- Notification ---
-if("Notification" in window){
-  Notification.requestPermission();
+if("Notification" in window){ Notification.requestPermission(); }
+
+// --- Year Dropdown 1800-current ---
+const yearSelect = document.getElementById("year");
+const currentYear = new Date().getFullYear();
+for(let y=currentYear; y>=1800; y--){
+  const opt = document.createElement("option");
+  opt.value = y;
+  opt.text = y;
+  yearSelect.add(opt);
 }
 
 // --- Predefined oils ---
@@ -144,7 +152,7 @@ function renderTable(list=customers){
       name.value=c.name; phone.value=c.phone; email.value=c.email; car.value=c.car; year.value=c.year; km.value=c.km;
       workType.value=c.workType;
       if(c.workType=="Oil Change"||c.workType=="Both"){ oilType.style.display="block"; oilType.value=c.oilType; } else oilType.style.display="none";
-      date.value=c.date; paymentType.value=c.paymentType; amount.value=c.amount;
+      paymentType.value=c.paymentType; amount.value=c.amount;
       customers.splice(customers.indexOf(c),1);
       localStorage.setItem("customers", JSON.stringify(customers));
       renderTable();
@@ -171,11 +179,12 @@ form.onsubmit=function(e){
   if((workType.value=="Oil Change"||workType.value=="Both") && !oilType.value) return alert("Select oil type.");
   const kmVal=Number(document.getElementById("km").value);
   const nextKm = (workType.value=="Oil Change" || workType.value=="Both")? kmVal+8000 : "-";
+  const today = new Date().toISOString().split('T')[0];
 
   const c={
     name:name.value, phone:phone.value, email:email.value, car:car.value, year:year.value,
     km:kmVal, workType:workType.value, oilType:oilType.value||"-", nextServiceKm:nextKm,
-    date:date.value, paymentType:paymentType.value, amount:Number(amount.value)
+    date:today, paymentType:paymentType.value, amount:Number(amount.value)
   };
   customers.push(c);
   localStorage.setItem("customers", JSON.stringify(customers));
@@ -235,4 +244,3 @@ setInterval(()=>{
 </script>
 </body>
 </html>
-
