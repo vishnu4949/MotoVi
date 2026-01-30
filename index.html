@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mr. V Mobile Car Service</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{font-family:Arial;background:#0f172a;color:#fff;margin:0}
+header{background:#020617;padding:20px;text-align:center}
+section{padding:20px}
+.btn{background:#38bdf8;color:#000;padding:8px 15px;border-radius:6px;border:none;margin-top:5px}
+.card{background:#020617;padding:20px;border-radius:12px;margin-bottom:20px}
+input,select{width:100%;padding:8px;margin-top:6px;border-radius:6px;border:none}
+h1,h2{color:#38bdf8;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{border:1px solid #38bdf8;padding:6px;text-align:center}
+th{background:#020617}
+tfoot td{font-weight:bold}
+#search{margin-bottom:10px;padding:8px;border-radius:6px;border:none;width:100%}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🚗 Mr. V Mobile Car Service</h1>
+<p>Oil Change • Tire Change • At Your Doorstep</p>
+</header>
+
+<section class="card">
+<h2>Book a Service</h2>
+<form id="serviceForm">
+<input id="name" placeholder="Customer Name" required>
+<input id="phone" placeholder="Phone Number" required>
+<input id="email" placeholder="Email" required>
+<input id="car" placeholder="Car Model (e.g. Corolla)" required>
+<input id="year" type="number" placeholder="Car Year" required>
+<input id="km" type="number" placeholder="Current KM" required>
+
+<select id="workType" required>
+  <option value="Oil Change">Oil Change</option>
+  <option value="Tire Change">Tire Change</option>
+  <option value="Both">Both</option>
+  <option value="Detailing">Detailing</option>
+</select>
+
+<select id="oilType" style="display:none;">
+  <option value="">Select Oil Type</option>
+</select>
+
+<input id="date" type="date" required>
+
+<select id="paymentType" required>
+  <option value="Cash">Cash</option>
+  <option value="Bank">Bank</option>
+</select>
+
+<input id="amount" type="number" placeholder="Amount Paid (CAD)" required>
+<button class="btn" type="submit">Save Service</button>
+</form>
+<p id="msg"></p>
+</section>
+
+<section class="card">
+<h2>Customer List & Summary</h2>
+<input id="search" placeholder="Search by Name or Phone">
+<button class="btn" id="exportCSV">Export CSV</button>
+
+<table id="customerTable">
+<thead>
+<tr>
+<th>Name</th><th>Phone</th><th>Email</th><th>Car</th><th>Year</th><th>KM</th>
+<th>Work</th><th>Oil Type</th><th>Next Service KM</th><th>Service Date</th>
+<th>Next Oil Change</th><th>Payment</th><th>Amount</th><th>Edit</th><th>Delete</th>
+</tr>
+</thead>
+<tbody></tbody>
+<tfoot>
+<tr>
+<td colspan="11">Total</td>
+<td id="totalPaymentType"></td>
+<td id="totalAmount">0</td>
+<td colspan="2"></td>
+</tr>
+</tfoot>
+</table>
+</section>
+
+<footer>
+<p>© 2026 Mr. V Mobile Car Service</p>
+</footer>
+
+<script>
+// --- Notification ---
+if("Notification" in window){
+  Notification.requestPermission();
+}
+
+// --- Predefined oils ---
+const oilList = ["5W-30","10W-40","0W-20","15W-50"];
+const workType = document.getElementById("workType");
+const oilType = document.getElementById("oilType");
+
+workType.addEventListener("change", function(){
+  if(this.value=="Oil Change" || this.value=="Both"){
+    oilType.style.display="block";
+    oilType.innerHTML = "<option value=''>Select Oil Type</option>"+oilList.map(o=>`<option value='${o}'>${o}</option>`).join("");
+  } else { oilType.style.display="none"; oilType.value=""; }
+});
+
+// --- Load from localStorage ---
+let customers = JSON.parse(localStorage.getItem("customers")) || [];
+
+// --- Render Table ---
+function renderTable(list=customers){
+  const tbody = document.querySelector("#customerTable tbody");
+  tbody.innerHTML="";
+  let totalCash=0,totalBank=0,totalAmount=0;
+
+  list.forEach((c,i)=>{
+    const nextOil = (c.workType=="Oil Change" || c.workType=="Both")? new Date(c.date) : null;
+    if(nextOil) nextOil.setMonth(nextOil.getMonth()+6);
+    const tr=document.createElement("tr");
+    tr.innerHTML = `
+<td>${c.name}</td><td>${c.phone}</td><td>${c.email}</td><td>${c.car}</td><td>${c.year}</td>
+<td>${c.km}</td><td>${c.workType}</td><td>${c.oilType||'-'}</td><td>${c.nextServiceKm||'-'}</td>
+<td>${c.date}</td><td>${nextOil? nextOil.toISOString().split('T')[0]:'-'}</td>
+<td>${c.paymentType}</td><td>${c.amount}</td>
+<td><button class="btn editBtn">Edit</button></td>
+<td><button class="btn deleteBtn">Delete</button></td>`;
+    tbody.appendChild(tr);
+
+    if(c.paymentType=="Cash") totalCash+=Number(c.amount);
+    if(c.paymentType=="Bank") totalBank+=Number(c.amount);
+    totalAmount+=Number(c.amount);
+  });
+
+  document.getElementById("totalPaymentType").innerText=`Cash: ${totalCash}, Bank: ${totalBank}`;
+  document.getElementById("totalAmount").innerText=totalAmount;
+
+  // Edit
+  tbody.querySelectorAll(".editBtn").forEach((btn,i)=>{
+    btn.onclick=()=>{
+      const c=list[i];
+      name.value=c.name; phone.value=c.phone; email.value=c.email; car.value=c.car; year.value=c.year; km.value=c.km;
+      workType.value=c.workType;
+      if(c.workType=="Oil Change"||c.workType=="Both"){ oilType.style.display="block"; oilType.value=c.oilType; } else oilType.style.display="none";
+      date.value=c.date; paymentType.value=c.paymentType; amount.value=c.amount;
+      customers.splice(customers.indexOf(c),1);
+      localStorage.setItem("customers", JSON.stringify(customers));
+      renderTable();
+    };
+  });
+
+  // Delete
+  tbody.querySelectorAll(".deleteBtn").forEach((btn,i)=>{
+    btn.onclick=()=>{
+      if(confirm("Delete this customer?")){
+        customers.splice(customers.indexOf(list[i]),1);
+        localStorage.setItem("customers", JSON.stringify(customers));
+        renderTable();
+      }
+    };
+  });
+}
+renderTable();
+
+// --- Form Submit ---
+const form = document.getElementById("serviceForm");
+form.onsubmit=function(e){
+  e.preventDefault();
+  if((workType.value=="Oil Change"||workType.value=="Both") && !oilType.value) return alert("Select oil type.");
+  const kmVal=Number(document.getElementById("km").value);
+  const nextKm = (workType.value=="Oil Change" || workType.value=="Both")? kmVal+8000 : "-";
+
+  const c={
+    name:name.value, phone:phone.value, email:email.value, car:car.value, year:year.value,
+    km:kmVal, workType:workType.value, oilType:oilType.value||"-", nextServiceKm:nextKm,
+    date:date.value, paymentType:paymentType.value, amount:Number(amount.value)
+  };
+  customers.push(c);
+  localStorage.setItem("customers", JSON.stringify(customers));
+  renderTable();
+  form.reset();
+  msg.innerText="✅ Service saved! Reminder set.";
+  // Notification
+  if(Notification.permission=="granted" && (c.workType=="Oil Change"||c.workType=="Both")){
+    const nextOil=new Date(c.date); nextOil.setMonth(nextOil.getMonth()+6);
+    new Notification("Oil Change Scheduled 🚗",{body:`${c.name}, next oil change: ${nextOil.toISOString().split('T')[0]}, or ${c.nextServiceKm} KM`});
+  }
+};
+
+// --- Search ---
+document.getElementById("search").addEventListener("input",function(){
+  const term=this.value.toLowerCase();
+  const filtered = customers.filter(c=>c.name.toLowerCase().includes(term)||c.phone.includes(term));
+  renderTable(filtered);
+});
+
+// --- CSV Export ---
+document.getElementById("exportCSV").onclick=()=>{
+  if(!customers.length) return alert("No data to export!");
+  const headers=["Name","Phone","Email","Car","Year","KM","Work","Oil Type","Next KM","Date","Next Oil Change","Payment","Amount"];
+  const rows=customers.map(c=>[
+    c.name,c.phone,c.email,c.car,c.year,c.km,c.workType,c.oilType||"-",c.nextServiceKm||"-",c.date,
+    (c.workType=="Oil Change"||c.workType=="Both"?new Date(new Date(c.date).setMonth(new Date(c.date).getMonth()+6)).toISOString().split('T')[0]:"-"),
+    c.paymentType,c.amount
+  ]);
+  let csvContent="data:text/csv;charset=utf-8,"+[headers,...rows].map(e=>e.join(",")).join("\n");
+  const encodedUri=encodeURI(csvContent);
+  const link=document.createElement("a");
+  link.setAttribute("href",encodedUri);
+  link.setAttribute("download","MotoVi_Customers.csv");
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
+
+// --- 6-month Reminder Interval ---
+setInterval(()=>{
+  const now=new Date();
+  customers.forEach(c=>{
+    if(c.workType=="Oil Change"||c.workType=="Both"){
+      const reminder=new Date(c.date); reminder.setMonth(reminder.getMonth()+6);
+      if(now>=reminder && !c.notified){
+        if(Notification.permission=="granted"){
+          new Notification("Oil Change Reminder 🚗",{body:`${c.name}, your ${c.car} is due for service!`});
+        }
+        c.notified=true;
+        localStorage.setItem("customers", JSON.stringify(customers));
+      }
+    }
+  });
+},60000);
+
+</script>
+</body>
+</html>
+
